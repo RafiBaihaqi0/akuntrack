@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import Image from 'next/image'
 
 export default function LoginPage() {
   console.log('LoginPage rendered')
@@ -45,7 +46,13 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#13161D] border border-[#C8FF57]/20 mb-4">
-            <span className="text-2xl">🎮</span>
+            <Image
+              src="/icon-192.png"
+              alt="AkunTrack"
+              width={40}
+              height={40}
+              className="rounded-xl"
+            />
           </div>
           <h1 className="font-['Syne'] text-2xl font-black text-[#F0F2F8] tracking-tight">
             Akun<span className="text-[#C8FF57]">Track</span>
