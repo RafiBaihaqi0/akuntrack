@@ -1,5 +1,5 @@
 'use client'
-// app/tambah/page.tsx — Form Tambah Akun (Halaman 2)
+// app/tambah/page.tsx
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -7,13 +7,12 @@ import { createAccount, getSettings, calcSaleProfit, fmtIDR } from '@/lib/api'
 import StatusBadge from '@/components/StatusBadge'
 import { useRequireAuth } from '@/lib/useRequireAuth'
 
-// Status options dengan detail untuk form
 const STATUS_OPTIONS = [
-  { value: 'belum_post', sub: 'Baru dibeli',         wide: false },
-  { value: 'belum_sold', sub: 'Sudah di listing',    wide: false },
-  { value: 'hold',       sub: 'Lagi dimainin',       wide: false },
-  { value: 'sold',       sub: 'Sudah terjual',       wide: false },
-  { value: 'hb',         sub: 'Akun kena hackback',  wide: true  },
+  { value: 'belum_post', sub: 'Baru dibeli',        wide: false },
+  { value: 'belum_sold', sub: 'Sudah di listing',   wide: false },
+  { value: 'hold',       sub: 'Lagi dimainin',      wide: false },
+  { value: 'sold',       sub: 'Sudah terjual',      wide: false },
+  { value: 'hb',         sub: 'Akun kena hackback', wide: true  },
 ]
 
 export default function TambahPage() {
@@ -27,17 +26,25 @@ export default function TambahPage() {
   const [status,    setStatus]    = useState('belum_post')
   const [notes,     setNotes]     = useState('')
 
-  // Sold fields
+  const [gameList,  setGameList]  = useState<{ emoji: string; name: string }[]>([])
+
   const [hargaJual, setHargaJual] = useState('')
   const [kurs,      setKurs]      = useState('16340')
-
-  const [feePct,  setFeePct]  = useState(15)
-  const [loading, setLoading] = useState(false)
-  const [error,   setError]   = useState('')
+  const [feePct,    setFeePct]    = useState(15)
+  const [loading,   setLoading]   = useState(false)
+  const [error,     setError]     = useState('')
 
   useEffect(() => {
     getSettings()
-      .then(r => { if (r.data) { setKurs(String(r.data.kurs)); setFeePct(r.data.fee_eldorado) } })
+      .then(r => {
+        if (r.data) {
+          setKurs(String(r.data.kurs))
+          setFeePct(r.data.fee_eldorado)
+          if (r.data.game_list && Array.isArray(r.data.game_list)) {
+            setGameList(r.data.game_list)
+          }
+        }
+      })
       .catch(() => {})
   }, [])
 
@@ -80,10 +87,8 @@ export default function TambahPage() {
 
       {/* Header */}
       <div className="px-5 pt-14 pb-5 flex items-center gap-3.5">
-        <button
-          onClick={() => router.back()}
-          className="w-10 h-10 rounded-xl bg-[#1A1E28] border border-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors"
-        >
+        <button onClick={() => router.back()}
+          className="w-10 h-10 rounded-xl bg-[#1A1E28] border border-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors">
           ←
         </button>
         <div>
@@ -96,6 +101,52 @@ export default function TambahPage() {
 
       <div className="px-5 space-y-5">
 
+        {/* Pilih Game */}
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <p className="text-[9px] text-gray-500 uppercase tracking-widest">Nama game / platform</p>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+
+          {gameList.length === 0 ? (
+            <div className="bg-[#1A1E28] border border-dashed border-white/10 rounded-2xl p-5 text-center">
+              <p className="text-sm text-gray-500 mb-3">Belum ada game ditambahkan</p>
+              <button onClick={() => router.push('/settings')}
+                className="text-[11px] text-[#C8FF57] border border-[#C8FF57]/30 rounded-full px-4 py-1.5 hover:bg-[#C8FF57]/10 transition-colors">
+                ＋ Tambah di Settings
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {gameList.map((g, i) => {
+                const active = gameName === g.name
+                return (
+                  <button key={i} onClick={() => setGameName(active ? '' : g.name)}
+                    className="flex items-center gap-2.5 p-3 rounded-xl border transition-all text-left"
+                    style={{
+                      background: active ? 'rgba(200,255,87,0.08)' : '#1A1E28',
+                      border: active ? '1px solid rgba(200,255,87,0.4)' : '1px solid rgba(255,255,255,0.08)',
+                    }}>
+                    <span className="text-xl flex-shrink-0">{g.emoji}</span>
+                    <p className={`text-xs font-medium truncate ${active ? 'text-[#C8FF57]' : 'text-gray-300'}`}>
+                      {g.name}
+                    </p>
+                    {active && <span className="ml-auto text-[#C8FF57] text-xs flex-shrink-0">✓</span>}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Indikator yang terpilih */}
+          {gameName && (
+            <div className="mt-2 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#C8FF57]" />
+              <p className="text-[11px] text-[#C8FF57]">Dipilih: {gameName}</p>
+            </div>
+          )}
+        </section>
+
         {/* Detail Akun */}
         <section>
           <div className="flex items-center gap-2 mb-3">
@@ -103,11 +154,6 @@ export default function TambahPage() {
             <div className="flex-1 h-px bg-white/5" />
           </div>
           <div className="space-y-3">
-            <div>
-              <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1.5">Nama Game / Platform</label>
-              <input className={inputCls} value={gameName} onChange={e => setGameName(e.target.value)}
-                placeholder="cth: Steam, Valorant, Netflix, ML..." />
-            </div>
             <div>
               <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1.5">Isi Akun</label>
               <input className={inputCls} value={isiAkun} onChange={e => setIsiAkun(e.target.value)}
@@ -147,19 +193,13 @@ export default function TambahPage() {
             {STATUS_OPTIONS.map(opt => {
               const active = status === opt.value
               return (
-                <button
-                  key={opt.value}
-                  onClick={() => setStatus(opt.value)}
+                <button key={opt.value} onClick={() => setStatus(opt.value)}
                   className={`flex items-center gap-2.5 p-3 rounded-xl border transition-all text-left ${opt.wide ? 'col-span-2' : ''}`}
                   style={{
-                    // Aktif: border & bg ikut warna status (dari STATUS_META),
-                    // non-aktif: default dark
                     background: active ? 'rgba(255,255,255,0.04)' : '#1A1E28',
                     border: active ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(255,255,255,0.08)',
                     outline: active ? '2px solid rgba(200,255,87,0.25)' : '2px solid transparent',
-                  }}
-                >
-                  {/* StatusBadge sebagai label sekaligus visual */}
+                  }}>
                   <StatusBadge status={opt.value} size="sm" />
                   <p className="text-[10px] text-gray-500 ml-1">{opt.sub}</p>
                 </button>
@@ -193,7 +233,6 @@ export default function TambahPage() {
                 </div>
               </div>
             </div>
-
             {calc ? (
               <div className="space-y-2 pt-3 border-t border-white/10">
                 {[
@@ -236,11 +275,9 @@ export default function TambahPage() {
             <p className="text-[9px] text-gray-500 uppercase tracking-widest">Catatan (opsional)</p>
             <div className="flex-1 h-px bg-white/5" />
           </div>
-          <textarea
-            className={`${inputCls} min-h-[80px] resize-none leading-relaxed`}
+          <textarea className={`${inputCls} min-h-[80px] resize-none leading-relaxed`}
             value={notes} onChange={e => setNotes(e.target.value)}
-            placeholder="Info tambahan, source akun, link listing Eldorado, dll..."
-          />
+            placeholder="Info tambahan, source akun, link listing Eldorado, dll..." />
         </section>
 
         {error && (
@@ -252,20 +289,17 @@ export default function TambahPage() {
 
       {/* Fixed Submit */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-[#0D0F14]/95 backdrop-blur-xl border-t border-white/10 px-5 pt-3.5 pb-24 z-50">
-        <button
-          onClick={handleSubmit}
-          disabled={!canSubmit || loading}
+        <button onClick={handleSubmit} disabled={!canSubmit || loading}
           className={`w-full rounded-2xl py-4 font-['Syne'] font-bold text-sm transition-all ${
             canSubmit && !loading
               ? 'bg-[#C8FF57] text-[#0D0F14] active:scale-[0.98]'
               : 'bg-[#1A1E28] text-gray-600 cursor-not-allowed'
-          }`}
-        >
+          }`}>
           {loading
             ? 'Menyimpan...'
             : canSubmit
               ? `Simpan Akun${calc ? ` — Nett ${fmtIDR(calc.nettProfit)}` : ''}`
-              : 'Isi nama game dan modal dulu'}
+              : `${!gameName ? 'Pilih game dulu' : 'Isi modal dulu'}`}
         </button>
       </div>
     </div>

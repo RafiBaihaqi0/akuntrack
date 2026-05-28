@@ -15,18 +15,18 @@ export default function SettingsPage() {
 
   const [settings,  setSettings]  = useState<any>(null)
   const [userEmail, setUserEmail] = useState('')
-  const [games, setGames] = useState<{ emoji: string; name: string }[]>([])
-  const [emojiVal, setEmojiVal] = useState('🎮')
+  const [games,     setGames]     = useState<{ emoji: string; name: string }[]>([])
+  const [emojiVal,  setEmojiVal]  = useState('🎮')
   const [modal,     setModal]     = useState<ModalType>(null)
   const [loading,   setLoading]   = useState(true)
   const [saving,    setSaving]    = useState(false)
   const [toast,     setToast]     = useState('')
 
-  const [kursVal,   setKursVal]   = useState('')
-  const [feeVal,    setFeeVal]    = useState('')
-  const [nameVal,   setNameVal]   = useState('')
-  const [linkVal,   setLinkVal]   = useState('')
-  const [gameVal,   setGameVal]   = useState('')
+  const [kursVal, setKursVal] = useState('')
+  const [feeVal,  setFeeVal]  = useState('')
+  const [nameVal, setNameVal] = useState('')
+  const [linkVal, setLinkVal] = useState('')
+  const [gameVal, setGameVal] = useState('')
 
   const [autoKurs,  setAutoKurs]  = useState(true)
   const [notifDay,  setNotifDay]  = useState(true)
@@ -34,7 +34,6 @@ export default function SettingsPage() {
   const [backup,    setBackup]    = useState(false)
 
   useEffect(() => {
-    // Ambil email user yang sedang login
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) setUserEmail(user.email ?? '')
     })
@@ -46,8 +45,12 @@ export default function SettingsPage() {
           setAutoKurs(r.data.auto_kurs)
           setKursVal(String(r.data.kurs))
           setFeeVal(String(r.data.fee_eldorado))
-          setNameVal(r.data.user_name)
+          setNameVal(r.data.user_name || '')
           setLinkVal(r.data.store_link || '')
+          // Load game_list dari database
+          if (r.data.game_list && Array.isArray(r.data.game_list)) {
+            setGames(r.data.game_list)
+          }
         }
       })
       .catch(console.error)
@@ -70,6 +73,12 @@ export default function SettingsPage() {
     } finally { setSaving(false) }
   }
 
+  // Simpan game list ke database
+  async function saveGames(newGames: { emoji: string; name: string }[]) {
+    setGames(newGames)
+    await save({ game_list: newGames })
+  }
+
   async function handleLogout() {
     await supabase.auth.signOut()
     window.location.href = '/login'
@@ -79,15 +88,14 @@ export default function SettingsPage() {
     if (settings) {
       setKursVal(String(settings.kurs))
       setFeeVal(String(settings.fee_eldorado))
-      setNameVal(settings.user_name)
+      setNameVal(settings.user_name || '')
       setLinkVal(settings.store_link || '')
     }
     setGameVal('')
+    setEmojiVal('🎮')
     setModal(type)
   }
   function closeModal() { setModal(null) }
-
-  
 
   const inputCls = "w-full bg-[#0D0F14] border border-white/10 rounded-xl px-3.5 py-3 text-[#F0F2F8] font-mono text-sm outline-none focus:border-[#C8FF57]/40 focus:ring-2 focus:ring-[#C8FF57]/10 transition-all"
 
@@ -153,7 +161,6 @@ export default function SettingsPage() {
             <p className="font-['Syne'] text-base font-bold">
               {settings?.user_name || userEmail.split('@')[0] || 'Seller'}
             </p>
-            {/* Email dari Supabase Auth */}
             <p className="text-[11px] text-gray-400 truncate">{userEmail}</p>
             {settings?.store_link && (
               <p className="text-[10px] text-gray-600 truncate mt-0.5">{settings.store_link}</p>
@@ -198,21 +205,28 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* Kategori Game */}
+        {/* Kategori Game — tersimpan ke database */}
         <p className="px-5 text-[10px] text-gray-500 uppercase tracking-widest mb-2">Kategori game</p>
         <div className="mx-5 mb-5">
-          <div className="flex flex-wrap gap-2 mb-3">
-            {games.map((g, i) => (
-              <div key={i} className="flex items-center gap-1.5 bg-[#13161D] border border-white/10 rounded-full px-3 py-1.5 text-xs text-gray-400">
-                {g.emoji} {g.name}
-                <button onClick={() => setGames(gs => gs.filter((_, j) => j !== i))} className="text-gray-600 hover:text-red-400 transition-colors ml-1">✕</button>
-              </div>
-            ))}
-            <button onClick={() => openModal('addgame')}
-              className="flex items-center gap-1.5 border border-dashed border-gray-600 rounded-full px-3 py-1.5 text-xs text-gray-500 hover:border-[#C8FF57] hover:text-[#C8FF57] transition-colors">
-              ＋ Tambah
-            </button>
-          </div>
+          {games.length === 0 ? (
+            <p className="text-[11px] text-gray-600 mb-3">Belum ada game. Tambahkan dulu di sini, nanti bisa dipilih saat tambah akun.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {games.map((g, i) => (
+                <div key={i} className="flex items-center gap-1.5 bg-[#13161D] border border-white/10 rounded-full px-3 py-1.5 text-xs text-gray-400">
+                  {g.emoji} {g.name}
+                  <button
+                    onClick={() => saveGames(games.filter((_, j) => j !== i))}
+                    className="text-gray-600 hover:text-red-400 transition-colors ml-1"
+                  >✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button onClick={() => openModal('addgame')}
+            className="flex items-center gap-1.5 border border-dashed border-gray-600 rounded-full px-3 py-1.5 text-xs text-gray-500 hover:border-[#C8FF57] hover:text-[#C8FF57] transition-colors">
+            ＋ Tambah Game
+          </button>
         </div>
 
         {/* Data & Backup */}
@@ -255,7 +269,7 @@ export default function SettingsPage() {
       {modal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end justify-center"
           onClick={e => { if (e.target === e.currentTarget) closeModal() }}>
-          <div className="w-full max-w-[430px] bg-[#13161D] border-t border-white/10 rounded-t-3xl px-5 pb-10 pt-1">
+          <div className="w-full max-w-[430px] bg-[#13161D] border-t border-white/10 rounded-t-3xl px-5 pb-10 pt-1 max-h-[90dvh] overflow-y-auto">
             <div className="w-10 h-1 rounded-full bg-gray-600 mx-auto mt-3 mb-5" />
 
             {modal === 'kurs' && <>
@@ -315,40 +329,29 @@ export default function SettingsPage() {
               <div className="space-y-3 mb-5">
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase block mb-1.5">Emoji</label>
-                  <input
-                    className={`${inputCls} text-2xl`}
-                    value={emojiVal}
-                    onChange={e => setEmojiVal(e.target.value)}
-                    placeholder="🎮"
-                    maxLength={2}  // emoji biasanya 1-2 char
-                  />
+                  <input className={`${inputCls} text-2xl`} value={emojiVal}
+                    onChange={e => setEmojiVal(e.target.value)} placeholder="🎮" maxLength={2} />
                 </div>
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase block mb-1.5">Nama Game / Platform</label>
-                  <input
-                    className={inputCls}
-                    value={gameVal}
-                    onChange={e => setGameVal(e.target.value)}
-                    placeholder="cth: Fortnite, Disney+, Roblox..."
-                    autoFocus
-                  />
+                  <input className={inputCls} value={gameVal} onChange={e => setGameVal(e.target.value)}
+                    placeholder="cth: Fortnite, Disney+, Roblox..." autoFocus />
                 </div>
               </div>
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (gameVal.trim()) {
-                    setGames(gs => [...gs, { emoji: emojiVal || '🎮', name: gameVal.trim() }])
-                    setGameVal('')
-                    setEmojiVal('🎮')  // reset ke default
+                    const newGames = [...games, { emoji: emojiVal || '🎮', name: gameVal.trim() }]
+                    await saveGames(newGames)
                     closeModal()
                   }
                 }}
-                className="w-full bg-[#C8FF57] text-[#0D0F14] rounded-2xl py-4 font-['Syne'] font-bold text-sm mb-2">
-                Tambah
+                disabled={saving}
+                className="w-full bg-[#C8FF57] text-[#0D0F14] rounded-2xl py-4 font-['Syne'] font-bold text-sm mb-2 disabled:opacity-50">
+                {saving ? 'Menyimpan...' : 'Tambah & Simpan'}
               </button>
             </>}
 
-            {/* Logout Confirmation */}
             {modal === 'logout' && <>
               <h2 className="font-['Syne'] text-lg font-bold mb-1">Keluar?</h2>
               <p className="text-[11px] text-gray-500 mb-5">Kamu akan keluar dari akun <span className="text-white">{userEmail}</span></p>
@@ -360,7 +363,7 @@ export default function SettingsPage() {
 
             {modal === 'reset' && <>
               <h2 className="font-['Syne'] text-lg font-bold mb-1 text-red-400">⚠️ Reset Semua Data</h2>
-              <p className="text-[11px] text-gray-500 mb-4">Tindakan ini tidak bisa dibatalkan. Semua transaksi, akun, dan riwayat akan dihapus permanent.</p>
+              <p className="text-[11px] text-gray-500 mb-4">Tindakan ini tidak bisa dibatalkan.</p>
               <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-5 text-xs text-red-300 leading-relaxed">
                 Pastikan kamu sudah export/backup data sebelum melanjutkan.
               </div>
